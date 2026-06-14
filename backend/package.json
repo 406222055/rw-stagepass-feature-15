@@ -1,0 +1,13 @@
+{
+  "name": "rw-stagepass-backend",
+  "version": "1.0.0",
+  "description": "小型剧场排期与票务后台服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT"
+}

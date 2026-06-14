@@ -1,0 +1,121 @@
+{
+  "venues": [
+    {
+      "id": "ven-blackbox",
+      "name": "黑盒剧场",
+      "type": "剧场",
+      "capacity": 120,
+      "baseRent": 1800,
+      "manager": "周启明"
+    },
+    {
+      "id": "ven-livehall",
+      "name": "小厅 Livehouse",
+      "type": "演出厅",
+      "capacity": 220,
+      "baseRent": 2600,
+      "manager": "唐若琳"
+    },
+    {
+      "id": "ven-gallery",
+      "name": "白墙展厅",
+      "type": "展览空间",
+      "capacity": 80,
+      "baseRent": 1200,
+      "manager": "梁知行"
+    }
+  ],
+  "performances": [
+    {
+      "id": "per-demo-001",
+      "venueId": "ven-blackbox",
+      "title": "周末即兴喜剧夜",
+      "category": "戏剧",
+      "organizer": "梧桐即兴社",
+      "contactName": "林安",
+      "contactPhone": "13800001001",
+      "startAt": "2026-06-20T19:30",
+      "endAt": "2026-06-20T21:20",
+      "status": "selling",
+      "settlementStatus": "open",
+      "notes": "需要 2 支手持麦和基础灯光。",
+      "createdAt": "2026-06-12T09:00:00.000Z",
+      "updatedAt": "2026-06-12T09:00:00.000Z",
+      "ticketTypes": [
+        {
+          "id": "tic-demo-001-a",
+          "name": "早鸟票",
+          "price": 88,
+          "total": 40,
+          "sold": 18,
+          "checkedIn": 4
+        },
+        {
+          "id": "tic-demo-001-b",
+          "name": "普通票",
+          "price": 128,
+          "total": 80,
+          "sold": 12,
+          "checkedIn": 0
+        }
+      ]
+    },
+    {
+      "id": "per-demo-002",
+      "venueId": "ven-gallery",
+      "title": "城市速写小展",
+      "category": "展览",
+      "organizer": "南桥画室",
+      "contactName": "陈可",
+      "contactPhone": "13800001002",
+      "startAt": "2026-06-22T10:00",
+      "endAt": "2026-06-22T18:00",
+      "status": "planned",
+      "settlementStatus": "open",
+      "notes": "按展览日场排期，暂不售票。",
+      "createdAt": "2026-06-12T10:00:00.000Z",
+      "updatedAt": "2026-06-12T10:00:00.000Z",
+      "ticketTypes": [
+        {
+          "id": "tic-demo-002-a",
+          "name": "单日票",
+          "price": 38,
+          "total": 80,
+          "sold": 0,
+          "checkedIn": 0
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-demo-001",
+      "performanceId": "per-demo-001",
+      "ticketTypeId": "tic-demo-001-a",
+      "buyerName": "赵晨",
+      "buyerPhone": "13900002001",
+      "channel": "现场",
+      "quantity": 4,
+      "checkedIn": 4,
+      "amount": 352,
+      "status": "paid",
+      "checkCode": "SP-2401",
+      "createdAt": "2026-06-12T11:30:00.000Z"
+    },
+    {
+      "id": "ord-demo-002",
+      "performanceId": "per-demo-001",
+      "ticketTypeId": "tic-demo-001-b",
+      "buyerName": "何雨",
+      "buyerPhone": "13900002002",
+      "channel": "小程序",
+      "quantity": 2,
+      "checkedIn": 0,
+      "amount": 256,
+      "status": "paid",
+      "checkCode": "SP-2402",
+      "createdAt": "2026-06-12T12:10:00.000Z"
+    }
+  ],
+  "settlements": []
+}
