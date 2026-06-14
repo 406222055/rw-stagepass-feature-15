@@ -1,7 +1,17 @@
+const ROLES = {
+  ADMIN: 'admin',
+  ORGANIZER: 'organizer',
+  TICKET_SELLER: 'ticket_seller'
+};
+
 const state = {
   dashboard: null,
   statusFilter: 'all',
-  pendingAction: null
+  pendingAction: null,
+  currentUser: null,
+  userList: [],
+  roleList: {},
+  activeTab: 'dashboard'
 };
 
 const money = new Intl.NumberFormat('zh-CN', {
@@ -11,10 +21,21 @@ const money = new Intl.NumberFormat('zh-CN', {
 });
 
 const elements = {
+  loginPage: document.querySelector('#loginPage'),
+  appShell: document.querySelector('#appShell'),
+  loginForm: document.querySelector('#loginForm'),
+  loginMessage: document.querySelector('#loginMessage'),
+
+  navTabs: document.querySelector('#navTabs'),
   refreshBtn: document.querySelector('#refreshBtn'),
+  logoutBtn: document.querySelector('#logoutBtn'),
+  userDisplayName: document.querySelector('#userDisplayName'),
+  userRoleBadge: document.querySelector('#userRoleBadge'),
+
   venueSelect: document.querySelector('#venueSelect'),
   statusFilter: document.querySelector('#statusFilter'),
   performanceForm: document.querySelector('#performanceForm'),
+  organizerField: document.querySelector('#organizerField'),
   formMessage: document.querySelector('#formMessage'),
   performanceList: document.querySelector('#performanceList'),
   orderList: document.querySelector('#orderList'),
@@ -22,6 +43,12 @@ const elements = {
   sellingCount: document.querySelector('#sellingCount'),
   revenue: document.querySelector('#revenue'),
   pendingCheckin: document.querySelector('#pendingCheckin'),
+
+  tabDashboard: document.querySelector('#tab-dashboard'),
+  tabUsers: document.querySelector('#tab-users'),
+  addUserBtn: document.querySelector('#addUserBtn'),
+  userList: document.querySelector('#userList'),
+
   actionDialog: document.querySelector('#actionDialog'),
   actionForm: document.querySelector('#actionForm'),
   dialogTitle: document.querySelector('#dialogTitle'),
@@ -32,9 +59,14 @@ const elements = {
 async function request(path, options = {}) {
   const response = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
     ...options
   });
   const data = await response.json();
+  if (response.status === 401) {
+    showLogin();
+    throw new Error(data.error || '登录已过期，请重新登录');
+  }
   if (!response.ok) {
     throw new Error(data.error || '请求失败');
   }
@@ -66,9 +98,122 @@ function getBadgeClass(status) {
   return '';
 }
 
+function getRoleBadgeClass(role) {
+  if (role === ROLES.ADMIN) return 'role-admin';
+  if (role === ROLES.ORGANIZER) return 'role-organizer';
+  return 'role-seller';
+}
+
+function showLogin() {
+  state.currentUser = null;
+  elements.loginPage.classList.remove('hidden');
+  elements.appShell.classList.add('hidden');
+  elements.loginForm.reset();
+}
+
+function showApp(user) {
+  state.currentUser = user;
+  elements.loginPage.classList.add('hidden');
+  elements.appShell.classList.remove('hidden');
+  elements.userDisplayName.textContent = user.displayName;
+  elements.userRoleBadge.textContent = user.roleLabel;
+  elements.userRoleBadge.className = 'user-role-badge ' + getRoleBadgeClass(user.role);
+  applyRoleVisibility();
+}
+
+function applyRoleVisibility() {
+  const role = state.currentUser?.role;
+  if (!role) return;
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = role === ROLES.ADMIN ? '' : 'none';
+  });
+
+  document.querySelectorAll('.admin-organizer-only').forEach(el => {
+    el.style.display = (role === ROLES.ADMIN || role === ROLES.ORGANIZER) ? '' : 'none';
+  });
+
+  if (role === ROLES.ORGANIZER && state.currentUser.organizerName) {
+    elements.organizerField.value = state.currentUser.organizerName;
+    elements.organizerField.readOnly = true;
+  } else {
+    elements.organizerField.readOnly = false;
+  }
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  elements.tabDashboard.classList.toggle('hidden', tab !== 'dashboard');
+  elements.tabUsers.classList.toggle('hidden', tab !== 'users');
+  if (tab === 'users' && state.currentUser?.role === ROLES.ADMIN) {
+    loadUsers();
+  }
+}
+
+async function checkAuth() {
+  try {
+    const result = await request('/api/auth/me');
+    if (result.user) {
+      showApp(result.user);
+      if (result.roles) state.roleList = result.roles;
+      await loadDashboard();
+    } else {
+      showLogin();
+    }
+  } catch {
+    showLogin();
+  }
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  elements.loginMessage.textContent = '';
+  const formData = new FormData(elements.loginForm);
+  const payload = Object.fromEntries(formData.entries());
+  try {
+    const result = await request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    showApp(result.user);
+    await loadDashboard();
+  } catch (error) {
+    elements.loginMessage.textContent = error.message;
+  }
+}
+
+async function handleLogout() {
+  try {
+    await request('/api/auth/logout', { method: 'POST' });
+  } finally {
+    showLogin();
+  }
+}
+
 async function loadDashboard() {
   state.dashboard = await request('/api/dashboard');
-  render();
+  if (state.dashboard.currentUser) {
+    state.currentUser = state.dashboard.currentUser;
+    elements.userDisplayName.textContent = state.currentUser.displayName;
+    elements.userRoleBadge.textContent = state.currentUser.roleLabel;
+    elements.userRoleBadge.className = 'user-role-badge ' + getRoleBadgeClass(state.currentUser.role);
+    applyRoleVisibility();
+  }
+  renderDashboard();
+}
+
+async function loadUsers() {
+  try {
+    const result = await request('/api/users');
+    state.userList = result.users;
+    state.roleList = result.roles;
+    renderUsers();
+  } catch (error) {
+    elements.userList.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+  }
 }
 
 function renderStats() {
@@ -95,6 +240,10 @@ function renderStatusOptions() {
 }
 
 function renderPerformances() {
+  const role = state.currentUser?.role;
+  const canEdit = role === ROLES.ADMIN || role === ROLES.ORGANIZER;
+  const canSettle = role === ROLES.ADMIN;
+
   const performances = state.dashboard.performances.filter(item => {
     return state.statusFilter === 'all' || item.status === state.statusFilter;
   });
@@ -104,7 +253,12 @@ function renderPerformances() {
     return;
   }
 
-  elements.performanceList.innerHTML = performances.map(item => `
+  elements.performanceList.innerHTML = performances.map(item => {
+    const isOwner = role === ROLES.ORGANIZER && state.currentUser.organizerName === item.organizer;
+    const showStatusBtns = canEdit && (role === ROLES.ADMIN || isOwner);
+    const showSettle = canSettle;
+
+    return `
     <article class="performance-card">
       <div class="card-head">
         <div>
@@ -129,12 +283,12 @@ function renderPerformances() {
       </div>
       <div class="card-actions">
         <button class="primary-btn" data-action="sell" data-id="${item.id}">售票</button>
-        <button class="secondary-btn" data-action="finish" data-id="${item.id}">结束</button>
-        <button class="secondary-btn" data-action="settle" data-id="${item.id}">结算</button>
-        <button class="danger-btn" data-action="cancel" data-id="${item.id}">取消</button>
+        ${showStatusBtns ? `<button class="secondary-btn" data-action="finish" data-id="${item.id}" ${['finished', 'cancelled', 'settled'].includes(item.status) ? 'disabled' : ''}>结束</button>` : ''}
+        ${showSettle ? `<button class="secondary-btn" data-action="settle" data-id="${item.id}" ${item.status === 'settled' ? 'disabled' : ''}>结算</button>` : ''}
+        ${showStatusBtns ? `<button class="danger-btn" data-action="cancel" data-id="${item.id}" ${['finished', 'cancelled', 'settled'].includes(item.status) ? 'disabled' : ''}>取消</button>` : ''}
       </div>
     </article>
-  `).join('');
+  `}).join('');
 }
 
 function renderOrders() {
@@ -162,13 +316,39 @@ function renderOrders() {
   }).join('');
 }
 
-function render() {
+function renderDashboard() {
   if (!state.dashboard) return;
   renderStats();
   renderVenueOptions();
   renderStatusOptions();
   renderPerformances();
   renderOrders();
+}
+
+function renderUsers() {
+  if (!state.userList.length) {
+    elements.userList.innerHTML = '<div class="empty">暂无用户</div>';
+    return;
+  }
+  elements.userList.innerHTML = state.userList.map(user => `
+    <article class="user-card">
+      <div class="user-card-info">
+        <div>
+          <strong>${escapeHtml(user.displayName)}</strong>
+          <span class="user-role-inline ${getRoleBadgeClass(user.role)}">${escapeHtml(user.roleLabel)}</span>
+        </div>
+        <p class="user-meta">
+          @${escapeHtml(user.username)}
+          ${user.organizerName ? ` · 主办方：${escapeHtml(user.organizerName)}` : ''}
+          · 创建于 ${formatDateTime(user.createdAt)}
+        </p>
+      </div>
+      <div class="card-actions">
+        <button class="secondary-btn" data-action="edit-user" data-id="${user.id}" ${user.username === 'admin' ? '' : ''}>编辑</button>
+        ${user.username !== 'admin' ? `<button class="danger-btn" data-action="delete-user" data-id="${user.id}">删除</button>` : ''}
+      </div>
+    </article>
+  `).join('');
 }
 
 function getTicketTypes(formData) {
@@ -201,6 +381,9 @@ async function handlePerformanceSubmit(event) {
     elements.performanceForm.ticketName[1].value = '学生票';
     elements.performanceForm.ticketPrice[1].value = '88';
     elements.performanceForm.ticketTotal[1].value = '20';
+    if (state.currentUser?.role === ROLES.ORGANIZER) {
+      elements.organizerField.value = state.currentUser.organizerName;
+    }
     elements.formMessage.textContent = '已保存排期';
     await loadDashboard();
   } catch (error) {
@@ -281,7 +464,7 @@ function openCheckinDialog(order) {
       </label>
       <label>
         操作人
-        <input name="operator" value="前台" required />
+        <input name="operator" value="${escapeHtml(state.currentUser?.displayName || '前台')}" required />
       </label>
     </div>
   `;
@@ -321,6 +504,79 @@ async function setPerformanceStatus(performanceId, status) {
   await loadDashboard();
 }
 
+function openUserDialog(existingUser = null) {
+  const roles = Object.entries(state.roleList || { admin: '场地管理员', organizer: '演出主办方', ticket_seller: '现场售票员' });
+  const isEdit = !!existingUser;
+
+  state.pendingAction = async () => {
+    const formData = new FormData(elements.actionForm);
+    const payload = Object.fromEntries(formData.entries());
+    if (isEdit) {
+      await request(`/api/users/${existingUser.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      });
+    } else {
+      await request('/api/users', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    }
+  };
+
+  elements.dialogTitle.textContent = isEdit ? '编辑用户' : '新增用户';
+  elements.dialogBody.innerHTML = `
+    <div class="dialog-fields">
+      <label>
+        用户名
+        <input name="username" required value="${escapeHtml(existingUser?.username || '')}" ${existingUser?.username === 'admin' ? 'disabled' : ''} />
+      </label>
+      <label>
+        显示名称
+        <input name="displayName" required value="${escapeHtml(existingUser?.displayName || '')}" />
+      </label>
+      <label>
+        ${isEdit ? '密码（不修改留空）' : '密码'}
+        <input name="password" type="password" ${isEdit ? '' : 'required'} placeholder="${isEdit ? '不改密码请留空' : '设置登录密码'}" />
+      </label>
+      <label>
+        角色
+        <select name="role" id="dialogRoleSelect" required>
+          ${roles.map(([value, label]) => `
+            <option value="${value}" ${existingUser?.role === value ? 'selected' : ''} ${existingUser?.username === 'admin' && value !== 'admin' ? 'disabled' : ''}>${label}</option>
+          `).join('')}
+        </select>
+      </label>
+      <label id="dialogOrganizerLabel" class="${existingUser?.role === 'organizer' || (!isEdit) ? '' : 'hidden'}">
+        主办方名称
+        <input name="organizerName" value="${escapeHtml(existingUser?.organizerName || '')}" placeholder="主办方角色必填，用于数据隔离" />
+      </label>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const roleSelect = elements.dialogBody.querySelector('#dialogRoleSelect');
+    const orgLabel = elements.dialogBody.querySelector('#dialogOrganizerLabel');
+    if (roleSelect && orgLabel) {
+      roleSelect.addEventListener('change', () => {
+        orgLabel.classList.toggle('hidden', roleSelect.value !== 'organizer');
+      });
+    }
+  }, 0);
+
+  elements.actionDialog.showModal();
+}
+
+async function handleDeleteUser(userId) {
+  if (!confirm('确定要删除该用户吗？该用户的所有登录会话将立即失效。')) return;
+  try {
+    await request(`/api/users/${userId}`, { method: 'DELETE' });
+    await loadUsers();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
 async function handleListClick(event) {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
@@ -342,6 +598,13 @@ async function handleListClick(event) {
   if (action === 'cancel') {
     await setPerformanceStatus(id, 'cancelled');
   }
+  if (action === 'edit-user') {
+    const user = state.userList.find(u => u.id === id);
+    if (user) openUserDialog(user);
+  }
+  if (action === 'delete-user') {
+    await handleDeleteUser(id);
+  }
 }
 
 async function handleDialogSubmit(event) {
@@ -351,12 +614,20 @@ async function handleDialogSubmit(event) {
     await state.pendingAction();
     state.pendingAction = null;
     elements.actionDialog.close();
-    await loadDashboard();
+    if (state.activeTab === 'users') {
+      await loadUsers();
+    } else {
+      await loadDashboard();
+    }
   } catch (error) {
+    const oldTitle = elements.dialogTitle.textContent;
     elements.dialogTitle.textContent = error.message;
+    setTimeout(() => { elements.dialogTitle.textContent = oldTitle; }, 2500);
   }
 }
 
+elements.loginForm.addEventListener('submit', handleLogin);
+elements.logoutBtn.addEventListener('click', handleLogout);
 elements.refreshBtn.addEventListener('click', loadDashboard);
 elements.performanceForm.addEventListener('submit', handlePerformanceSubmit);
 elements.statusFilter.addEventListener('change', event => {
@@ -365,8 +636,17 @@ elements.statusFilter.addEventListener('change', event => {
 });
 elements.performanceList.addEventListener('click', handleListClick);
 elements.orderList.addEventListener('click', handleListClick);
+elements.userList.addEventListener('click', handleListClick);
 elements.actionForm.addEventListener('submit', handleDialogSubmit);
 
-loadDashboard().catch(error => {
-  elements.performanceList.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+elements.navTabs.addEventListener('click', event => {
+  const tab = event.target.closest('.nav-tab');
+  if (tab) switchTab(tab.dataset.tab);
+});
+
+elements.addUserBtn.addEventListener('click', () => openUserDialog(null));
+
+checkAuth().catch(error => {
+  elements.loginMessage.textContent = error.message;
+  showLogin();
 });

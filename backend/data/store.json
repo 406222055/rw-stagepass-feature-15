@@ -27,95 +27,81 @@
   ],
   "performances": [
     {
-      "id": "per-demo-001",
+      "id": "per-c3e3a463-fb59-4521-b814-81e289022d3b",
       "venueId": "ven-blackbox",
-      "title": "周末即兴喜剧夜",
-      "category": "戏剧",
-      "organizer": "梧桐即兴社",
-      "contactName": "林安",
-      "contactPhone": "13800001001",
+      "title": "周五爵士三重奏",
+      "category": "音乐",
+      "organizer": "河岸音乐社",
+      "contactName": "张三",
+      "contactPhone": "13800138000",
       "startAt": "2026-06-20T19:30",
-      "endAt": "2026-06-20T21:20",
+      "endAt": "2026-06-20T21:30",
       "status": "selling",
       "settlementStatus": "open",
-      "notes": "需要 2 支手持麦和基础灯光。",
-      "createdAt": "2026-06-12T09:00:00.000Z",
-      "updatedAt": "2026-06-12T09:00:00.000Z",
+      "notes": "",
+      "createdAt": "2026-06-14T08:40:22.964Z",
+      "updatedAt": "2026-06-14T08:40:22.964Z",
       "ticketTypes": [
         {
-          "id": "tic-demo-001-a",
-          "name": "早鸟票",
-          "price": 88,
-          "total": 40,
-          "sold": 18,
-          "checkedIn": 4
-        },
-        {
-          "id": "tic-demo-001-b",
+          "id": "tic-e5322850-3b76-4c45-b894-008db2192f73",
           "name": "普通票",
           "price": 128,
           "total": 80,
-          "sold": 12,
+          "sold": 0,
           "checkedIn": 0
-        }
-      ]
-    },
-    {
-      "id": "per-demo-002",
-      "venueId": "ven-gallery",
-      "title": "城市速写小展",
-      "category": "展览",
-      "organizer": "南桥画室",
-      "contactName": "陈可",
-      "contactPhone": "13800001002",
-      "startAt": "2026-06-22T10:00",
-      "endAt": "2026-06-22T18:00",
-      "status": "planned",
-      "settlementStatus": "open",
-      "notes": "按展览日场排期，暂不售票。",
-      "createdAt": "2026-06-12T10:00:00.000Z",
-      "updatedAt": "2026-06-12T10:00:00.000Z",
-      "ticketTypes": [
+        },
         {
-          "id": "tic-demo-002-a",
-          "name": "单日票",
-          "price": 38,
-          "total": 80,
+          "id": "tic-823b16d9-49d3-4f10-a124-294f1b1ea239",
+          "name": "学生票",
+          "price": 88,
+          "total": 20,
           "sold": 0,
           "checkedIn": 0
         }
       ]
     }
   ],
-  "orders": [
+  "orders": [],
+  "settlements": [],
+  "users": [
     {
-      "id": "ord-demo-001",
-      "performanceId": "per-demo-001",
-      "ticketTypeId": "tic-demo-001-a",
-      "buyerName": "赵晨",
-      "buyerPhone": "13900002001",
-      "channel": "现场",
-      "quantity": 4,
-      "checkedIn": 4,
-      "amount": 352,
-      "status": "paid",
-      "checkCode": "SP-2401",
-      "createdAt": "2026-06-12T11:30:00.000Z"
+      "id": "usr-admin",
+      "username": "admin",
+      "passwordHash": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+      "role": "admin",
+      "organizerName": null,
+      "displayName": "系统管理员",
+      "createdAt": "2026-06-14T08:37:26.420Z"
     },
     {
-      "id": "ord-demo-002",
-      "performanceId": "per-demo-001",
-      "ticketTypeId": "tic-demo-001-b",
-      "buyerName": "何雨",
-      "buyerPhone": "13900002002",
-      "channel": "小程序",
-      "quantity": 2,
-      "checkedIn": 0,
-      "amount": 256,
-      "status": "paid",
-      "checkCode": "SP-2402",
-      "createdAt": "2026-06-12T12:10:00.000Z"
+      "id": "usr-organizer1",
+      "username": "organizer",
+      "passwordHash": "9ed814e67a9da028eea6f1984a8bdecf9b50c7aec557df25331d66834656eb77",
+      "role": "organizer",
+      "organizerName": "河岸音乐社",
+      "displayName": "河岸音乐社",
+      "createdAt": "2026-06-14T08:37:26.421Z"
+    },
+    {
+      "id": "usr-seller1",
+      "username": "seller",
+      "passwordHash": "2a76110d06bcc4fd437337b984131cfa82db9f792e3e2340acef9f3066b264e0",
+      "role": "ticket_seller",
+      "organizerName": null,
+      "displayName": "前台售票员",
+      "createdAt": "2026-06-14T08:37:26.421Z"
     }
   ],
-  "settlements": []
+  "sessions": {
+    "c343d1c26701181c8f8909fbd603a1adde2d663b310331a0": {
+      "userId": "usr-organizer1",
+      "createdAt": "2026-06-14T08:41:50.513Z",
+      "expiresAt": "2026-06-15T08:41:50.513Z"
+    },
+    "39a79aac80afd24a3db09e96fd25f62e66141179f1167a09": {
+      "userId": "usr-seller1",
+      "createdAt": "2026-06-14T08:44:04.444Z",
+      "expiresAt": "2026-06-15T08:44:04.444Z"
+    }
+  }
 }
